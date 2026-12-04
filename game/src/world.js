@@ -57,7 +57,29 @@ export function createWorld(random) {
     outcome: null,
     best: 0,
     stars: makeStars(random),
+    nebulas: makeNebulas(random),
   };
+}
+
+/** The nebula clouds: big soft gradients behind everything, so the drift
+ *  reads as a place and not an empty black sheet. Seeded, like the stars. */
+function makeNebulas(random) {
+  const colors = [
+    [58, 44, 120],
+    [16, 74, 74],
+    [96, 32, 72],
+    [90, 58, 20],
+  ];
+  const nebulas = [];
+  for (let i = 0; i < 4; i += 1) {
+    nebulas.push({
+      x: 140 + random() * 1000,
+      y: 110 + random() * 500,
+      r: 320 + random() * 160,
+      color: colors[i],
+    });
+  }
+  return nebulas;
 }
 
 /** The starfield: fixed dots and slow dust, drawn behind everything. */

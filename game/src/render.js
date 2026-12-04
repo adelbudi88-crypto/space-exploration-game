@@ -299,9 +299,21 @@ export function createRenderer(canvas) {
   function drawSurface(world) {
     const groundY = 560;
     // The sky fills only below the HUD — the HUD, log and banner stay
-    // readable on the surface, same as in orbit.
-    ctx.fillStyle = '#1a1208';
+    // readable on the surface, same as in orbit. A dusk gradient and two
+    // soft glows keep the sky from being one flat brown slab.
+    const sky = ctx.createLinearGradient(0, 64, 0, FIELD.height);
+    sky.addColorStop(0, '#2b1f10');
+    sky.addColorStop(0.55, '#1a1208');
+    sky.addColorStop(1, '#120d05');
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 64, FIELD.width, FIELD.height - 64);
+    for (const [gx, gy, gr, gc] of [[1050, 190, 300, '201, 138, 75'], [240, 300, 260, '120, 70, 140']]) {
+      const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      glow.addColorStop(0, `rgba(${gc}, 0.20)`);
+      glow.addColorStop(1, `rgba(${gc}, 0)`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+    }
     drawStars(world.stars, world.elapsed);
     // A ringed neighbour hangs in the sky, and the lander that brought
     // the rover sits parked on the flats.
@@ -411,7 +423,9 @@ export function createRenderer(canvas) {
 
   function drawEnd(world) {
     const outcome = world.outcome;
-    ctx.fillStyle = 'rgba(7, 10, 24, 0.82)';
+    // A light dim: the drift stays visible behind the panel, so the end
+    // frame still reads as the game, not a blank card.
+    ctx.fillStyle = 'rgba(7, 10, 24, 0.35)';
     ctx.fillRect(0, 0, FIELD.width, FIELD.height);
     ctx.fillStyle = PALETTE.panel;
     ctx.fillRect(340, 130, 600, 440);
@@ -452,7 +466,20 @@ export function createRenderer(canvas) {
     ctx.textAlign = 'left';
   }
 
+  function drawNebula(world) {
+    for (const nebula of world.nebulas) {
+      const [r, g, b] = nebula.color;
+      const grad = ctx.createRadialGradient(nebula.x, nebula.y, 0, nebula.x, nebula.y, nebula.r);
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.5)`);
+      grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.28)`);
+      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(nebula.x - nebula.r, nebula.y - nebula.r, nebula.r * 2, nebula.r * 2);
+    }
+  }
+
   function drawTitle(world) {
+    drawNebula(world);
     drawStars(world.stars, world.elapsed);
     for (const site of world.sites) drawSite(site, world.ship, false);
     ctx.fillStyle = 'rgba(7, 10, 24, 0.72)';
@@ -482,6 +509,7 @@ export function createRenderer(canvas) {
         drawTitle(world);
         return;
       }
+      drawNebula(world);
       drawHud(world);
       drawLog(world);
       drawScan(world);
